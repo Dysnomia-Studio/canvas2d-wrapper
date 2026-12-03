@@ -7,8 +7,15 @@ updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "monthly"
-  - package-ecosystem: "npm"
-    directory: "/user-exporter"
-    schedule:
-      interval: "monthly"
+      interval: monthly
+    cooldown:
+      default-days: 3
+    groups:
+      versions:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
