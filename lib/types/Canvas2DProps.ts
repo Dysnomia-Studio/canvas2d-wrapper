@@ -27,6 +27,7 @@ export type Canvas2DProps = {
 	minimapHeight?: number,
 	minimapDisplayFilter?: (e: CanvasObject) => boolean,
 	minimapAutomaticZoomFilter?: (e: CanvasObject) => boolean,
+	showFrameRate?: boolean,
 };
 
 export default Canvas2DProps;

@@ -4,17 +4,21 @@ import elementRightClick from './events/elementRightClick';
 import mouseMove from './events/mouseMove';
 import mouseWheel from './events/mouseWheel';
 import calcRatioForMinimap from './functions/calcRatioForMinimap';
+import calcTileSize from './functions/calcTileSize.ts';
 import sortElements from './functions/sortElements';
 import useCanvasState from './hooks/useCanvasState.ts';
 import useCanvasStateSetter from './hooks/useCanvasStateSetter.ts';
 import './index.css';
-import { Position2D } from './main.ts';
+import { Position2D, Text } from './main.ts';
 import renderCanvas from './render/renderCanvas';
+import renderText from './render/renderText.ts';
 import CanvasObject from './shapes/CanvasObject.ts';
 import { Canvas2DProps } from './types/Canvas2DProps';
 
 const elements: { [id: string]: CanvasObject[] } = {};
 const initialClickMousePosition: { [id: string]: Position2D } = {};
+const frames: { [id: string]: number[] } = {};
+const frameRate: { [id: string]: number } = {};
 const HASMOVED_MIN_MOVEMENT = 5; // px
 
 export default function Canvas2D({
@@ -39,6 +43,7 @@ export default function Canvas2D({
 	minimapHeight = 120,
 	minimapDisplayFilter = (_e) => true,
 	minimapAutomaticZoomFilter = (_e) => true,
+	showFrameRate = false,
 	...otherProps
 }: Readonly<Canvas2DProps>) {
 	if (!elements[otherProps.id]) {
@@ -48,6 +53,27 @@ export default function Canvas2D({
 	// Hooks
 	const state = useCanvasState(otherProps.id);
 	const setState = useCanvasStateSetter(otherProps.id);
+
+	useEffect(() => {
+		if (!showFrameRate) {
+			return;
+		}
+
+		frames[otherProps.id] = frames[otherProps.id] ?? [];
+
+		const cleanIntervalId = setInterval(() => {
+			frames[otherProps.id] = frames[otherProps.id].filter((x) => x >= performance.now() - (3_600 * 10));
+		}, 10000);
+
+		const refreshIntervalId = setInterval(() => {
+			frameRate[otherProps.id] = frames[otherProps.id].filter((x) => x > performance.now() - 1000).length
+		}, 250);
+
+		return () => {
+			clearInterval(refreshIntervalId);
+			clearInterval(cleanIntervalId);
+		}
+	}, [showFrameRate]);
 
 	const canvasRef = useCallback((canvas: HTMLCanvasElement) => {
 		if (canvas !== null) {
@@ -161,7 +187,11 @@ export default function Canvas2D({
 				return;
 			}
 
-			elements[otherProps.id] = onFrame();
+			
+			const now = performance.now();
+			frames[otherProps.id]?.push(now);
+			elements[otherProps.id] = [...onFrame()];
+
 			const sortedElements = sortElements(elements[otherProps.id]);
 
 			if (state.context) {
@@ -173,6 +203,31 @@ export default function Canvas2D({
 					tileSize,
 					state,
 				);
+
+				if (showFrameRate && frameRate[otherProps.id]) {
+					state.context.fillStyle = 'black';
+					state.context.strokeStyle = 'white';
+					
+					renderText(
+						state.context,
+						new Text({
+							id: '__framerate',
+							fill: 'black',
+							stroke: 'white',
+							font: '50px sans-serif',
+							hasCollisions: false,
+							text: frameRate[otherProps.id].toString(),
+							x: (width / 2) - 90,
+							y: (-1 * height / 2) + 45,
+							zIndex: 10000
+						}),
+						width / 2,
+						height / 2,
+						calcTileSize(tileSize, state.zoom)
+					)
+
+					elements[otherProps.id].push();
+				}
 			}
 
 			if (showMinimap && state.minimapContext) {
@@ -189,12 +244,15 @@ export default function Canvas2D({
 				);
 			}
 
+
+
+
 			globalThis.requestAnimationFrame(render);
 		}
 		globalThis.requestAnimationFrame(render);
 
 		return () => { shouldRender = false; };
-	}, [state.left, state.top, state.zoom, state.context, onFrame]);
+	}, [state.left, state.top, state.zoom, state.context, onFrame, showFrameRate]);
 
 	// On width/height change: reset view and setState
 	useEffect(() => {
