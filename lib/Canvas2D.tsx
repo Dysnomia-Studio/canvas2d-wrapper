@@ -207,7 +207,7 @@ export default function Canvas2D({
 				if (showFrameRate && frameRate[otherProps.id]) {
 					state.context.fillStyle = 'black';
 					state.context.strokeStyle = 'white';
-					
+
 					renderText(
 						state.context,
 						new Text({
@@ -217,8 +217,8 @@ export default function Canvas2D({
 							font: '50px sans-serif',
 							hasCollisions: false,
 							text: frameRate[otherProps.id].toString(),
-							x: (width / 2) - 90,
-							y: (-1 * height / 2) + 45,
+							x: ((width / 2) - 90) / state.zoom,
+							y: ((-1 * height / 2) + 45) / state.zoom,
 							zIndex: 10000
 						}),
 						width / 2,
